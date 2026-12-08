@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>InkEquate · Lesson review</title>
+  <link rel="stylesheet" href="/lessons/lessons.css">
+  <script type="module" src="/lessons/desk.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="shell">
+      <a href="/">InkEquate</a>
+      <strong>Lesson review</strong>
+      <a class="back" href="/">Return to board review</a>
+    </div>
+  </header>
+  <main class="shell">
+    <p id="status-line" class="status" role="status"></p>
+    <section class="gallery" aria-labelledby="gallery-title">
+      <div class="headrow">
+        <h1 id="gallery-title">Teaching packets</h1>
+        <button id="refresh-library" type="button">Reload list</button>
+      </div>
+      <div class="two-column">
+        <div>
+          <form id="packet-search" class="bar">
+            <label>Find packet <input name="search" type="search" placeholder="Title or lesson goal"></label>
+            <label>State
+              <select name="state">
+                <option value="">Any state</option>
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+              </select>
+            </label>
+          </form>
+          <div id="packets"></div>
+        </div>
+        <details id="new-lesson">
+          <summary>Plan a new marking packet</summary>
+          <form id="make-lesson">
+            <label>Title <input name="title" required maxlength="72"></label>
+            <label>Lesson goal <textarea name="purpose" rows="2" maxlength="340"></textarea></label>
+            <ol id="criterion-editor"></ol>
+            <div class="bar">
+              <button type="button" id="add-criterion">Add criterion</button>
+              <button class="primary" type="submit">Create packet</button>
+            </div>
+          </form>
+        </details>
+      </div>
+    </section>
+
+    <section id="lesson" class="stage" hidden aria-labelledby="lesson-name">
+      <div class="headrow">
+        <div>
+          <h2 id="lesson-name"></h2>
+          <p id="lesson-goal"></p>
+        </div>
+        <div class="bar">
+          <button type="button" id="refresh-lesson">Reload packet</button>
+          <button type="button" id="close-lesson"></button>
+        </div>
+      </div>
+      <div id="overview" class="metrics"></div>
+      <nav aria-label="Packet views" id="lesson-tabs">
+        <button data-view="marking" type="button">Board cards</button>
+        <button data-view="matrix" type="button">Marking overview</button>
+        <button data-view="queue" type="button">Review queue</button>
+        <button data-view="variants" type="button">Teaching examples</button>
+        <button data-view="exports" type="button">Downloads</button>
+      </nav>
+
+      <div id="marking" data-pane>
+        <section class="attach-box" id="attach-box" aria-labelledby="attach-title">
+          <h3 id="attach-title">Attach a saved board revision</h3>
+          <form id="attach" class="bar">
+            <label>Board <select name="board" required></select></label>
+            <label>Card title <input name="label" maxlength="70" required></label>
+            <button type="submit">Add card</button>
+            <button id="refresh-boards" type="button">Reload saved boards</button>
+          </form>
+        </section>
+        <div id="cards"></div>
+        <article id="evidence" hidden aria-labelledby="evidence-title">
+          <div class="headrow">
+            <h3 id="evidence-title"></h3>
+            <button type="button" id="remove-card">Remove empty card</button>
+          </div>
+          <p id="evidence-version" class="quiet"></p>
+          <div id="ink-pair" class="two-column">
+            <figure>
+              <figcaption>Original strokes</figcaption>
+              <svg id="raw-ink" viewBox="0 0 640 300" aria-label="Original strokes from the saved board"></svg>
+            </figure>
+            <figure>
+              <figcaption>Reviewed expression</figcaption>
+              <div id="frozen-tree"></div>
+            </figure>
+          </div>
+          <div class="bar" id="part-choice"></div>
+          <p class="quiet" id="selected-evidence" aria-live="polite"></p>
+          <div class="bar">
+            <label>Criterion <select id="active-criterion"></select></label>
+          </div>
+          <form id="score" class="score-form">
+            <p id="criterion-guide"></p>
+            <div class="bar">
+              <label>Result
+                <select name="state">
+                  <option value="unmarked">Unmarked</option>
+                  <option value="met">Meets criterion</option>
+                  <option value="review">Needs review</option>
+                  <option value="not_applicable">Not applicable</option>
+                </select>
+              </label>
+              <button id="adopt-evidence" type="button">Use selected part</button>
+              <button id="clear-evidence" type="button">Clear evidence</button>
+            </div>
+            <p id="score-evidence" class="quiet"></p>
+            <label>Note <textarea name="note" rows="2" maxlength="260"></textarea></label>
+            <button type="submit" class="primary">Save result</button>
+          </form>
+          <div id="closed-mark" class="locked" hidden></div>
+        </article>
+      </div>
+
+      <div id="matrix" data-pane hidden>
+        <div class="headrow">
+          <h3>Results by board and criterion</h3>
+          <form id="matrix-filters" class="bar">
+            <label>Show cards
+              <select name="state">
+                <option value="">All cards</option>
+                <option value="unmarked">Contains unmarked criteria</option>
+                <option value="review">Needs review</option>
+                <option value="complete">All criteria marked</option>
+              </select>
+            </label>
+            <label>Order
+              <select name="order">
+                <option value="lesson">Packet order</option>
+                <option value="review">Most review marks first</option>
+              </select>
+            </label>
+          </form>
+        </div>
+        <div id="matrix-table"></div>
+        <p class="quiet">Unmarked and inapplicable results are kept outside the weighted score.</p>
+      </div>
+
+      <div id="queue" data-pane hidden>
+        <div class="headrow">
+          <h3>Unfinished and follow-up results</h3>
+          <button id="queue-next-item" type="button" disabled>Open first result</button>
+        </div>
+        <div id="queue-summary" class="metrics"></div>
+        <p id="queue-policy" class="quiet" role="status"></p>
+        <form id="queue-options" class="bar">
+          <label>Result
+            <select name="kind">
+              <option value="any">Unmarked and needs review</option>
+              <option value="unmarked">Unmarked only</option>
+              <option value="review">Needs review only</option>
+            </select>
+          </label>
+          <label>Criterion <select name="criterion"></select></label>
+          <label>Order
+            <select name="order">
+              <option value="packet">Packet order</option>
+              <option value="priority">Higher importance first</option>
+            </select>
+          </label>
+        </form>
+        <div id="queue-list"></div>
+        <div class="bar" id="queue-navigation"></div>
+        <article id="queue-details" class="score-form" hidden></article>
+      </div>
+
+      <div id="variants" data-pane hidden>
+        <div class="headrow">
+          <h3>Compare the attached examples</h3>
+          <button id="variant-run" type="button">Compare boards</button>
+        </div>
+        <p>Compare exact structure first, then use the standard polynomial rules for supported expressions.</p>
+        <div id="variant-summary" class="metrics"></div>
+        <form id="variant-filters" class="bar">
+          <label>Result
+            <select name="result">
+              <option value="">Any result</option>
+              <option value="same-structure">Same structure</option>
+              <option value="equivalent">Equivalent polynomial</option>
+              <option value="different">Different polynomial</option>
+              <option value="unknown">Outside comparison scope</option>
+            </select>
+          </label>
+          <label>Card name <input name="query" type="search" maxlength="72"></label>
+        </form>
+        <div id="variant-results"></div>
+        <div id="variant-pair"></div>
+        <details>
+          <summary>Groups with exactly the same form</summary>
+          <div id="structure-list"></div>
+        </details>
+      </div>
+
+      <div id="exports" data-pane hidden>
+        <h3>Download packet</h3>
+        <p id="exports-state"></p>
+        <div class="download-row">
+          <a id="download-csv">Save marking worksheet (CSV)</a>
+          <a id="download-criteria">Save criterion summary (CSV)</a>
+          <a id="download-print">Save printable evidence (HTML)</a>
+        </div>
+        <p class="quiet">The HTML file includes the attached board revisions and opens offline. CSV lists one result per card and criterion.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
+
