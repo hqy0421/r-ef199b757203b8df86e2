@@ -100,8 +100,14 @@ def handler_for(reviews):
                     self.reply(200, reviews.compare(first, second))
                 elif len(parts) == 4 and parts[:2] == ["api", "boards"] and parts[3] == "review":
                     edit = self.body()
-                    self.reply(200, reviews.revise(parts[2], edit.get("revision"), edit.get("node"),
+                    target = edit.get("node") or edit.get("target") or edit.get("part")
+                    self.reply(200, reviews.revise(parts[2], edit.get("revision"), target,
                                                    edit.get("operation"), edit.get("value")))
+                elif len(parts) == 4 and parts[:2] == ["api", "boards"] and parts[3] == "reform":
+                    edit = self.body()
+                    target = edit.get("node") or edit.get("target") or edit.get("part")
+                    self.reply(200, reviews.reform(parts[2], edit.get("revision"),
+                                                   target, edit.get("value")))
                 else:
                     self.reply(404, {"error": "Action not found."})
             except (BoardNotFound, LessonMissing) as exc:

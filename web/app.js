@@ -47,9 +47,40 @@ function options(select, list, placeholder) {
   for (const [value, label] of list) select.add(new Option(label, value));
 }
 
-function paint(strokes) {
+function paint(strokes, loose = []) {
   paper.replaceChildren();
-  for (const entry of strokes) drawStroke(entry.points, entry.id);
+  const looseSet = new Set(loose);
+  for (const entry of strokes) {
+    const line = drawStroke(entry.points, entry.id);
+    if (looseSet.has(entry.id)) {
+      line.classList.add("loose");
+      paper.append(looseTag(entry));
+    }
+  }
+}
+
+function looseTag(entry) {
+  const xs = entry.points.map(point => point[0]);
+  const ys = entry.points.map(point => point[1]);
+  const x = Math.min(630, Math.max(...xs) + 10);
+  const y = Math.max(12, Math.min(...ys) - 7);
+  const group = document.createElementNS(svgNS, "g");
+  group.setAttribute("class", "loose-tag");
+  const title = document.createElementNS(svgNS, "title");
+  title.textContent = `Unused stroke ${entry.id}: kept on the original board and marked; it belongs neither to the re-formed structure nor to neighbouring parts.`;
+  const badge = document.createElementNS(svgNS, "circle");
+  badge.setAttribute("cx", x);
+  badge.setAttribute("cy", y);
+  badge.setAttribute("r", 7);
+  badge.setAttribute("class", "loose-badge");
+  const mark = document.createElementNS(svgNS, "text");
+  mark.setAttribute("x", x);
+  mark.setAttribute("y", y + 3.8);
+  mark.setAttribute("text-anchor", "middle");
+  mark.setAttribute("class", "loose-badge-text");
+  mark.textContent = "!";
+  group.append(title, badge, mark);
+  return group;
 }
 
 function drawStroke(points, identity) {
@@ -79,7 +110,11 @@ paper.addEventListener("pointerdown", event => {
   if (state.board) {
     const stroke = event.target.dataset.stroke;
     const owner = state.parts.find(({part}) => part.ink.includes(stroke));
-    if (owner) selectNode(owner.part.id);
+    if (owner) {
+      selectNode(owner.part.id);
+    } else if (stroke && (state.board.loose || []).includes(stroke)) {
+      status(`Stroke ${stroke} was not used in the re-formed part and stays marked on the board; it is not owned by the expression or neighbouring parts.`);
+    }
     return;
   }
   if (state.drawing !== null) return;
@@ -135,6 +170,8 @@ function draft(example) {
   byId("compare-result").textContent = "";
   byId("revision").textContent = "";
   byId("ink-help").textContent = "Draw on the board or start with a sample. Use a dot for multiplication.";
+  byId("loose-note").hidden = true;
+  byId("loose-note").textContent = "";
   const empty = document.createElement("p");
   empty.className = "empty";
   empty.textContent = "Run the suggestion to see the expression here.";
@@ -159,8 +196,14 @@ function showBoard(board, selected = board.tree.id) {
   byId("compare-result").textContent = "";
   byId("revision").textContent = board.title + " · r" + board.revision;
   byId("ink-help").textContent = "Suggestion by " + board.adapter + ". Select any saved stroke to find its owner.";
+  const loose = board.loose || [];
+  const looseNote = byId("loose-note");
+  looseNote.hidden = loose.length === 0;
+  looseNote.textContent = loose.length
+    ? `${loose.length} unused stroke${loose.length === 1 ? "" : "s"} (${loose.join(", ")}) stay${loose.length === 1 ? "s" : ""} marked on the original board in dashed amber. They are not part of the re-formed structure and cannot belong to neighbouring parts.`
+    : "";
   paper.classList.add("reviewing");
-  paint(board.strokes);
+  paint(board.strokes, loose);
   typeset.innerHTML = board.svg;
   const select = byId("parts");
   select.replaceChildren(...state.parts.map(({part, path}) => new Option(
@@ -176,6 +219,25 @@ function changeButton(label, operation, value) {
     const next = await api("/api/boards/" + id + "/review", {revision, node: state.selected, operation, value});
     showBoard(next, state.selected);
     status("Saved revision " + next.revision + ".");
+  }));
+  return button;
+}
+
+function reformButton(identity) {
+  const button = document.createElement("button");
+  button.textContent = "Re-form from strokes";
+  button.className = "reform-button";
+  button.title = "Rebuild only this selected sub-expression from the strokes already on the board (for example a line into a fraction). Outside parts and confirmations stay; a confirmation inside the selection rejects the change.";
+  button.addEventListener("click", () => act(async () => {
+    const {id, revision} = state.board;
+    const next = await api("/api/boards/" + id + "/review", {
+      revision, node: identity, operation: "reform",
+    });
+    showBoard(next, identity);
+    const part = state.parts.find(({part: candidate}) => candidate.id === identity)?.part;
+    const loose = next.loose || [];
+    status(`Re-formed the selected ${titles[part?.kind] ?? "part"} with the board's existing strokes (saved revision ${next.revision}).`
+      + (loose.length ? ` ${loose.length} unused stroke${loose.length === 1 ? "" : "s"} remain marked on the board.` : ""));
   }));
   return button;
 }
@@ -216,6 +278,7 @@ function selectNode(identity) {
   if (part.kind === "scripts" && Object.keys(part.children).length === 2) {
     controls.append(changeButton("Move script", "move-script"));
   }
+  controls.append(reformButton(identity));
   const confirmed = board.confirmed.includes(identity);
   controls.append(changeButton(confirmed ? "Release confirmation" : "Confirm part", confirmed ? "unconfirm" : "confirm"));
 }

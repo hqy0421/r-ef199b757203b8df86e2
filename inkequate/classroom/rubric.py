@@ -17,7 +17,8 @@ def paths_to_parts(root):
     return result
 
 
-def render_ink(records, selected):
+def render_ink(records, selected, loose=()):
+    loose_ids = set(loose)
     brush = ["<svg viewBox='0 0 {} {}' role='img' aria-label='Original ink' xmlns='http://www.w3.org/2000/svg'>".format(
         WIDTH, HEIGHT,
     )]
@@ -27,7 +28,12 @@ def render_ink(records, selected):
             x, y = points[0]
             points = [points[0], (x + .12, y)]
         coords = " ".join(f"{float(point[0]):g},{float(point[1]):g}" for point in points)
-        cls = "ink-segment ink-accent" if record["id"] in selected else "ink-segment"
+        if record["id"] in selected:
+            cls = "ink-segment ink-accent"
+        elif record["id"] in loose_ids:
+            cls = "ink-segment ink-loose"
+        else:
+            cls = "ink-segment"
         identity = escape(record["id"], quote=True)
         brush.append(f"<polyline class='{cls}' points='{coords}' data-stroke='{identity}'/>")
     brush.append("</svg>")

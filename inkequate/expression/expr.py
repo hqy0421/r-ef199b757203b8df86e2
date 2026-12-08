@@ -25,8 +25,9 @@ def subtree_ink(tree):
     return [stroke for part in walk(tree) for stroke in part["ink"]]
 
 
-def validate(tree, strokes):
+def validate(tree, strokes, loose=()):
     ids, seen = set(), set()
+    loose_ids = set(loose)
 
     def visit(part, depth):
         if depth > 36 or part["id"] in ids:
@@ -53,7 +54,12 @@ def validate(tree, strokes):
             visit(child, depth + 1)
 
     visit(tree, 0)
-    if seen != set(strokes):
+    known = set(strokes)
+    if loose_ids - known:
+        raise ValueError("An annotated unused stroke is not part of the board.")
+    if seen & loose_ids:
+        raise ValueError("A stroke cannot belong to the new structure and the unused-ink mark at once.")
+    if seen | loose_ids != known:
         raise ValueError("Some pen strokes were left out of the expression.")
 
 

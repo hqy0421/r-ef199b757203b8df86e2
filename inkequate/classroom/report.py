@@ -25,6 +25,7 @@ td,th { border-bottom: 1px solid #d9e1e4; padding: .25rem .55rem; vertical-align
 td p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ink-segment { fill: none; stroke: #283c4c; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .ink-accent { stroke: #a15b1c; stroke-width: 3.2; }
+.ink-loose { stroke: #b06a2b; stroke-width: 2.6; stroke-dasharray: 5 3; }
 aside { margin-block: 1rem; }
 @media print { :root { background: white; } body { padding: 0; } article { break-inside: avoid; } nav { display: none; } }
 """
@@ -96,7 +97,7 @@ def board_card(card, criteria, position):
         f"<p>{placement(card)} · {verified['counts']['unmarked']} without a mark</p>",
         "<div class='paired'>",
         "<figure><figcaption>Original pen strokes</figcaption>",
-        render_ink(board["strokes"], strokes), "</figure>",
+        render_ink(board["strokes"], strokes, board.get("loose", [])), "</figure>",
         "<figure><figcaption>Reviewed expression</figcaption>",
         render(board["tree"]), "</figure></div>",
         mark_table(card, criteria, paths), "</article>",

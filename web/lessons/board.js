@@ -58,6 +58,10 @@ export class EvidenceView {
     id("evidence-title").textContent = card.label;
     id("evidence-version").textContent = `${board.title} · attached board r${board.revision}`;
     this.raw.replaceChildren(...board.strokes.map(paintOne));
+    const looseStrokes = new Set(board.loose || board.unused || []);
+    for (const path of this.raw.querySelectorAll("[data-stroke]")) {
+      path.classList.toggle("loose", looseStrokes.has(path.dataset.stroke));
+    }
     this.tree.innerHTML = board.svg;
     const known = [["", "No part selected"], ...this.nodes.map(node => [
       node.id, board.part_paths[node.id].path + (node.value ? " · " + node.value : ""),
